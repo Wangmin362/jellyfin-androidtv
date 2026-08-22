@@ -100,10 +100,12 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         if (currentlyPlayingItem == null) return;
 
         playerGlue.invalidatePlaybackControls();
-        playerGlue.setSeekEnabled(playerAdapter.canSeek());
 
-        long skipForwardLength = userSettingPreferences.getValue().get(UserSettingPreferences.Companion.getSkipForwardLength()).longValue();
-        playerGlue.setSeekProvider(playerAdapter.canSeek() ? new CustomSeekProvider(playerAdapter, imageLoader.getValue(), api.getValue(), requireContext(), skipForwardLength) : null);
+        // Leanback's seek preview pauses playback until the user confirms with OK. Left/right
+        // skip directly instead, so the preview is never wanted -- turning it off here also
+        // frees left/right to move between the transport buttons while the controls are shown.
+        playerGlue.setSeekEnabled(false);
+        playerGlue.setSeekProvider(null);
         recordingStateChanged();
         playerAdapter.updateDuration();
     }

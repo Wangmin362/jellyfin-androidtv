@@ -122,6 +122,9 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
     private boolean mFadeEnabled = false;
     private boolean mIsVisible = false;
+    // Set once the user deliberately steps onto the transport buttons with up/down, which is
+    // when left/right must walk the button row instead of seeking. Cleared when the controls go away.
+    private boolean mTransportFocusEngaged = false;
     private boolean mPopupPanelVisible = false;
     private boolean navigating = false;
 
@@ -571,15 +574,29 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                         }
                     }
 
-                    // Control fast forward and rewind if overlay hidden and not showing live TV
+                    // Control fast forward and rewind, not showing live TV. Left/right are handled
+                    // here rather than under the hidden-overlay branch below: this listener is
+                    // registered as the leanback key intercept, so handling them at this level is
+                    // the only way a press still skips once the controls row has taken focus.
+                    //
+                    // They are let through once focus sits on one of the transport buttons, which
+                    // only happens after a deliberate up/down press -- otherwise buttons past the
+                    // first in each row (playback speed, quality, zoom) become unreachable.
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        mTransportFocusEngaged = true;
+                    }
+                    boolean seekWithDpad = !mTransportFocusEngaged;
+
                     if (!playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
-                        if (keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || keyCode == KeyEvent.KEYCODE_BUTTON_R1 || keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
+                        if (keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || keyCode == KeyEvent.KEYCODE_BUTTON_R1 || keyCode == KeyEvent.KEYCODE_BUTTON_R2
+                                || (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && seekWithDpad)) {
                             playbackControllerContainer.getValue().getPlaybackController().fastForward();
                             setFadingEnabled(true);
                             return true;
                         }
 
-                        if (keyCode == KeyEvent.KEYCODE_MEDIA_REWIND || keyCode == KeyEvent.KEYCODE_BUTTON_L1 || keyCode == KeyEvent.KEYCODE_BUTTON_L2) {
+                        if (keyCode == KeyEvent.KEYCODE_MEDIA_REWIND || keyCode == KeyEvent.KEYCODE_BUTTON_L1 || keyCode == KeyEvent.KEYCODE_BUTTON_L2
+                                || (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && seekWithDpad)) {
                             playbackControllerContainer.getValue().getPlaybackController().rewind();
                             setFadingEnabled(true);
                             return true;
@@ -587,17 +604,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                     }
 
                     if (!mIsVisible) {
-                        if (!playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
-                            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                                setFadingEnabled(true);
-                                return true;
-                            }
-
-                            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                                setFadingEnabled(true);
-                                return true;
-                            }
-                        }
 
                         if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)
                                 && playbackControllerContainer.getValue().getPlaybackController().canSeek()) {
@@ -728,6 +734,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         if (!mIsVisible) return;
 
         mIsVisible = false;
+        mTransportFocusEngaged = false;
         binding.topPanel.startAnimation(fadeOut);
         binding.skipOverlay.setSkipUiEnabled(!mIsVisible && !mGuideVisible && !mPopupPanelVisible);
     }
