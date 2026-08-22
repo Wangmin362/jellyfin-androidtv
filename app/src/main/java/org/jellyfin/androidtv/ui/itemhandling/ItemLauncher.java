@@ -48,6 +48,19 @@ public class ItemLauncher {
                         ItemLauncherHelper.launchUserView(context, baseItem);
                         return;
                     case SERIES:
+                        // Open the episode grid rather than the detail page, whose Next Up and
+                        // Seasons rows scroll horizontally.
+                        //
+                        // This used to only apply to single-season series, gated on getChildCount()
+                        // == 1. That reads as the season count from /Items but as the episode count
+                        // from /Items/Latest, so the shortcut fired from the poster grid and not
+                        // from the rows on a library's landing page.
+                        BaseItemDto series = baseItem.getDisplayPreferencesId() == null
+                                ? JavaCompat.copyWithDisplayPreferencesId(baseItem, baseItem.getId().toString())
+                                : baseItem;
+                        navigationRepository.getValue().navigate(Destinations.INSTANCE.libraryBrowser(series));
+                        return;
+
                     case MUSIC_ARTIST:
                         navigationRepository.getValue().navigate(Destinations.INSTANCE.itemDetails(baseItem.getId()));
                         return;
@@ -82,9 +95,10 @@ public class ItemLauncher {
                         }
 
                         return;
-                    case SEASON:
-                        navigationRepository.getValue().navigate(Destinations.INSTANCE.folderBrowser(baseItem));
-                        return;
+                    // SEASON deliberately has no case here. The folder browser lays episodes out as
+                    // a horizontally scrolling row; falling through to the generic folder handling
+                    // below opens the grid browser instead, which scrolls vertically and exposes the
+                    // image type / size / grid direction preferences per season.
 
                     case BOX_SET:
                         navigationRepository.getValue().navigate(Destinations.INSTANCE.collectionBrowser(baseItem));

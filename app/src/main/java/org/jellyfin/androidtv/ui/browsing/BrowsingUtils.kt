@@ -334,6 +334,15 @@ object BrowsingUtils {
 			}
 		}
 
+		// A series' direct children are its seasons. Ask for episodes instead so a series can be
+		// browsed as one vertical episode grid without stopping at a season picker.
+		if (parent.type == BaseItemKind.SERIES) {
+			return baseRequest.copy(
+				includeItemTypes = setOf(BaseItemKind.EPISODE),
+				recursive = true,
+			)
+		}
+
 		return baseRequest
 	}
 }
