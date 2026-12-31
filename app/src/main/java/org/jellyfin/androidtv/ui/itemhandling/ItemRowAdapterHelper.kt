@@ -71,27 +71,24 @@ fun <T : Any> ItemRowAdapter.setItems(
 	itemsLoaded = allItems.size
 }
 
-fun ItemRowAdapter.retrieveResumeItems(api: ApiClient, query: GetResumeItemsRequest) {
+fun ItemRowAdapter.retrieveResumeItems(api: ApiClient, query: GetResumeItemsRequest, generation: Long) {
 	ProcessLifecycleOwner.get().lifecycleScope.launch {
-		runCatching {
-			val response = withContext(Dispatchers.IO) {
-				api.itemsApi.getResumeItems(query).content
-			}
-
-			setItems(
-				items = response.items,
-				transform = { item, _ ->
-					BaseItemDtoBaseRowItem(
-						item,
-						preferParentThumb,
-						isStaticHeight
-					)
-				}
-			)
-
-			if (response.items.isEmpty()) removeRow()
-		}.fold(
-			onSuccess = { notifyRetrieveFinished() },
+		val result = runCatching {
+			withContext(Dispatchers.IO) { api.itemsApi.getResumeItems(query).content }
+		}
+		// Playback exit and server notifications can overlap. Each response is a full snapshot.
+		if (!isCurrentResumeRequest(generation)) return@launch
+		result.fold(
+			onSuccess = { response ->
+				val rows = response.items.map { BaseItemDtoBaseRowItem(it, preferParentThumb, isStaticHeight) }
+				replaceAll(rows, areContentsTheSame = { old, new ->
+					(old as? BaseRowItem)?.baseItem == (new as? BaseRowItem)?.baseItem
+				})
+				totalItems = rows.size
+				itemsLoaded = rows.size
+				if (rows.isEmpty()) removeRow()
+				notifyRetrieveFinished()
+			},
 			onFailure = { error -> notifyRetrieveFinished(error as? Exception) }
 		)
 	}

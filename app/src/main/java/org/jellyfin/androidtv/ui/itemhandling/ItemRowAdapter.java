@@ -92,6 +92,12 @@ public class ItemRowAdapter extends MutableObjectAdapter<Object> {
     private int chunkSize = 0;
 
     private int itemsLoaded = 0;
+    private final java.util.concurrent.atomic.AtomicLong resumeGeneration = new java.util.concurrent.atomic.AtomicLong();
+
+    public boolean isCurrentResumeRequest(long generation) {
+        return resumeGeneration.get() == generation;
+    }
+
     private int totalItems = 0;
     private boolean fullyLoaded = false;
 
@@ -648,7 +654,7 @@ public class ItemRowAdapter extends MutableObjectAdapter<Object> {
                 ItemRowAdapterHelperKt.retrieveLiveTvSeriesTimers(this, api.getValue(), context, canManageRecordings);
                 break;
             case Resume:
-                ItemRowAdapterHelperKt.retrieveResumeItems(this, api.getValue(), resumeQuery);
+                ItemRowAdapterHelperKt.retrieveResumeItems(this, api.getValue(), resumeQuery, resumeGeneration.incrementAndGet());
                 break;
         }
     }

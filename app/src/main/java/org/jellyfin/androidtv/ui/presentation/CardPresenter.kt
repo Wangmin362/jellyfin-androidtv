@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,12 +107,13 @@ class CardPresenter(
 	}
 
 	private inner class CardViewHolder(composeView: ComposeView) : ViewHolder(composeView) {
-		private val _item = MutableStateFlow<BaseRowItem?>(null)
+		// BaseRowItem compares by ID, but a newly bound item can have updated watch progress.
+		private val _item = mutableStateOf<BaseRowItem?>(null, referentialEqualityPolicy())
 		private val _focused = MutableStateFlow(false)
 
 		init {
 			composeView.setContent {
-				val item by _item.collectAsState()
+				val item by _item
 				val focused by _focused.collectAsState()
 
 				CardViewHolderContent(
@@ -431,6 +434,7 @@ private fun CardViewHolderContent(
 				{
 					Text(
 						text = text,
+						fontSize = 14.sp,
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,
 						textAlign = TextAlign.Center,
