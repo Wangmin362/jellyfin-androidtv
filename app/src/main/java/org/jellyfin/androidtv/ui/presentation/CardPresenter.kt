@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -20,14 +21,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.findViewTreeCompositionContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -347,7 +352,11 @@ private fun CardViewHolderContent(
 				}
 			},
 			overlay = {
-				val showInfo = !usePreview && (item.showCardInfoOverlay || uniformAspect)
+				val episodeNumber = item.baseItem?.takeIf { uniformAspect && it.type == BaseItemKind.EPISODE }?.indexNumber
+				if (episodeNumber != null) {
+					EpisodeNumber(episodeNumber, size.height, focused)
+				}
+				val showInfo = episodeNumber == null && !usePreview && (item.showCardInfoOverlay || uniformAspect)
 				item.baseItem?.let { baseItem ->
 					ItemCardBaseItemOverlay(
 						item = baseItem,
@@ -426,5 +435,24 @@ private fun CardViewHolderContent(
 		)
 	} else {
 		card()
+	}
+}
+
+@Composable
+private fun EpisodeNumber(number: Int, height: Dp, focused: Boolean) {
+	val density = LocalDensity.current
+	val style = TextStyle(
+		fontSize = with(density) { (height * 0.62f).toSp() },
+		fontWeight = FontWeight.Black,
+	)
+	val outline = Stroke(width = with(density) { (height * 0.045f).toPx() })
+	val color = if (focused) JellyfinTheme.colorScheme.buttonFocused else Color.White.copy(alpha = 0.95f)
+	Box(
+		contentAlignment = Alignment.Center,
+		modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.24f)),
+	) {
+		val label = number.toString()
+		BasicText(label, style = style.copy(color = Color.Black, drawStyle = outline), maxLines = 1)
+		BasicText(label, style = style.copy(color = color), maxLines = 1)
 	}
 }

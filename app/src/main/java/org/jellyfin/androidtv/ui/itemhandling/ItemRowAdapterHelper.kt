@@ -647,7 +647,11 @@ fun setItemsSorting(
 	request: GetItemsRequest,
 	sortOption: SortOption,
 ) = request.copy(
-	sortBy = setOf(sortOption.value, ItemSortBy.SORT_NAME),
+	sortBy = if (sortOption.value == ItemSortBy.INDEX_NUMBER) {
+		setOf(ItemSortBy.PARENT_INDEX_NUMBER, ItemSortBy.INDEX_NUMBER, ItemSortBy.SORT_NAME)
+	} else {
+		setOf(sortOption.value, ItemSortBy.SORT_NAME)
+	},
 	sortOrder = setOf(sortOption.order)
 )
 

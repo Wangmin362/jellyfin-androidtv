@@ -202,7 +202,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         libraryPreferences = preferences;
         mPosterSizeSetting = libraryPreferences.get(LibraryPreferences.Companion.getPosterSize());
         mImageType = libraryPreferences.get(LibraryPreferences.Companion.getImageType());
-        mGridDirection = libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
+        mGridDirection = isEpisodeGrid() ? GridDirection.VERTICAL : libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
 
         if (mGridDirection.equals(GridDirection.VERTICAL))
             setGridPresenter(new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_LARGE, false));
@@ -332,6 +332,9 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private Map<Integer, SortOption> sortOptions;
 
     private SortOption getSortOption(ItemSortBy value) {
+        if (isEpisodeGrid()) {
+            return new SortOption(getString(R.string.lbl_episodes), ItemSortBy.INDEX_NUMBER, SortOrder.ASCENDING);
+        }
         for (SortOption sortOption : sortOptions.values()) {
             if (sortOption.value.equals(value)) return sortOption;
         }
@@ -390,9 +393,13 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     }
 
     // Episode cards use 16:9 stills even when the library requests primary (poster) images.
-    private ImageType gridLayoutType() {
+    private boolean isEpisodeGrid() {
         BaseItemKind type = mFolder.getType();
-        return type == BaseItemKind.SERIES || type == BaseItemKind.SEASON ? ImageType.THUMB : mImageType;
+        return type == BaseItemKind.SERIES || type == BaseItemKind.SEASON;
+    }
+
+    private ImageType gridLayoutType() {
+        return isEpisodeGrid() ? ImageType.THUMB : mImageType;
     }
 
     private double getCardWidthBy(final double cardHeight, ImageType imageType, BaseItemDto folder) {
@@ -615,7 +622,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
         PosterSize posterSizeSetting = libraryPreferences.get(LibraryPreferences.Companion.getPosterSize());
         ImageType imageType = libraryPreferences.get(LibraryPreferences.Companion.getImageType());
-        GridDirection gridDirection = libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
+        GridDirection gridDirection = isEpisodeGrid() ? GridDirection.VERTICAL : libraryPreferences.get(LibraryPreferences.Companion.getGridDirection());
 
         if (mImageType != imageType || mPosterSizeSetting != posterSizeSetting || mGridDirection != gridDirection || mDirty) {
             determiningPosterSize = true;
@@ -756,8 +763,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         CoroutineUtils.runOnLifecycle(getLifecycle(), (coroutineScope, continuation) -> {
             libraryPreferences.set(LibraryPreferences.Companion.getFilterFavoritesOnly(), mAdapter.getFilters().isFavoriteOnly());
             libraryPreferences.set(LibraryPreferences.Companion.getFilterUnwatchedOnly(), mAdapter.getFilters().isUnwatchedOnly());
-            libraryPreferences.set(LibraryPreferences.Companion.getSortBy(), mAdapter.getSortBy());
-            libraryPreferences.set(LibraryPreferences.Companion.getSortOrder(), getSortOption(mAdapter.getSortBy()).order);
+            if (!isEpisodeGrid()) {
+                libraryPreferences.set(LibraryPreferences.Companion.getSortBy(), mAdapter.getSortBy());
+                libraryPreferences.set(LibraryPreferences.Companion.getSortOrder(), getSortOption(mAdapter.getSortBy()).order);
+            }
             return libraryPreferences.commit(continuation);
         });
     }
@@ -795,7 +804,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         });
         mSortButton.setContentDescription(getString(R.string.lbl_sort_by));
 
-        binding.toolBar.addView(mSortButton);
+        if (!isEpisodeGrid()) binding.toolBar.addView(mSortButton);
 
         if (mRowDef.getQueryType() == QueryType.Items) {
             mUnwatchedButton = new ImageButton(requireContext(), null, 0, R.style.Button_Icon);
