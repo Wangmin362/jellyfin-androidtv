@@ -18,9 +18,10 @@ class LibraryPreferences(
 	api = api,
 ) {
 	companion object {
-		val posterSize = enumPreference("PosterSize", PosterSize.X_LARGE)
-		val imageType = enumPreference("ImageType", ImageType.POSTER)
-		val gridDirection = enumPreference("GridDirection", GridDirection.VERTICAL)
+		// Keep family layout overrides separate from legacy per-library settings on the server.
+		val posterSize = enumPreference("FamilyPosterSize", PosterSize.X_LARGE)
+		val imageType = enumPreference("FamilyImageType", ImageType.POSTER)
+		val gridDirection = enumPreference("FamilyGridDirection", GridDirection.VERTICAL)
 		val enableSmartScreen = booleanPreference("SmartScreen", false)
 
 		// Filters
