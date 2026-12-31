@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -260,28 +261,35 @@ class SdkPlaybackHelper(
 
 	override fun retrieveAndPlay(itemId: UUID, shuffle: Boolean, context: Context) {
 		getScope(context).launch {
-			val resumeSubtractDuration =
-				userPreferences[UserPreferences.resumeSubtractDuration].toIntOrNull()?.seconds
-					?: Duration.ZERO
+			try {
+				val resumeSubtractDuration =
+					userPreferences[UserPreferences.resumeSubtractDuration].toIntOrNull()?.seconds
+						?: Duration.ZERO
 
-			val item = withContext(Dispatchers.IO) {
-				val response by api.userLibraryApi.getItem(itemId)
-				response
+				val item = withContext(Dispatchers.IO) {
+					val response by api.userLibraryApi.getItem(itemId)
+					response
+				}
+
+				val pos = (item.userData?.playbackPositionTicks?.ticks ?: Duration.ZERO)
+					.minus(resumeSubtractDuration).coerceAtLeast(Duration.ZERO)
+
+				val allowIntros = pos == Duration.ZERO && item.type == BaseItemKind.MOVIE
+				val items = getItems(item, allowIntros, shuffle).ifEmpty { listOf(item) }
+
+				playbackLauncher.launch(
+					context,
+					items,
+					pos.inWholeMilliseconds.toInt(),
+					playbackControllerContainer.playbackController?.hasFragment() == true,
+					0,
+					shuffle,
+				)
+			} catch (cancelled: CancellationException) {
+				throw cancelled
+			} catch (error: Exception) {
+				Toast.makeText(context, R.string.msg_no_playable_items, Toast.LENGTH_LONG).show()
 			}
-
-			val pos = item.userData?.playbackPositionTicks?.ticks?.minus(resumeSubtractDuration) ?: Duration.ZERO
-
-			val allowIntros = pos == Duration.ZERO && item.type == BaseItemKind.MOVIE
-			val items = getItems(item, allowIntros, shuffle)
-
-			playbackLauncher.launch(
-				context,
-				items,
-				pos.inWholeMilliseconds.toInt(),
-				playbackControllerContainer.playbackController?.hasFragment() == true,
-				0,
-				shuffle,
-			)
 		}
 	}
 

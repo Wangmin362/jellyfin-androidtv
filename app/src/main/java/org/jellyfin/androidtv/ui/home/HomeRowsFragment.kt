@@ -99,6 +99,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 
 			// Start out with default sections
 			val homesections = userSettingPreferences.activeHomesections
+				.sortedByDescending { it == HomeSectionType.RESUME }
 
 			// Make sure the rows are empty
 			val rows = mutableListOf<HomeFragmentRow>()
@@ -264,6 +265,10 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 
 			if (item !is BaseRowItem) return
 			if (row !is ListRow) return
+			val query = (row.adapter as? ItemRowAdapter)?.queryType
+			if (query == QueryType.Resume || query == QueryType.NextUp) {
+				if (itemLauncher.playVideo(item, requireContext())) return
+			}
 			@Suppress("UNCHECKED_CAST")
 			itemLauncher.launch(item, row.adapter as MutableObjectAdapter<Any>, requireContext())
 		}

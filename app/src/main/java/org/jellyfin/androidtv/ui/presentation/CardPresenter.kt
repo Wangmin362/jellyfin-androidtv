@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.presentation
 
+import android.text.format.DateUtils
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -299,7 +300,12 @@ private fun CardViewHolderContent(
 	val localDensity = LocalDensity.current
 
 	val title = remember(item, context) { item?.getCardName(context) }
-	val subtitle = remember(item, context) { item?.getSubText(context) }
+	val subtitle = remember(item, context, item?.baseItem?.userData?.playbackPositionTicks) {
+		val resumeTicks = item?.baseItem?.userData?.playbackPositionTicks ?: 0L
+		if (resumeTicks > 0 && item?.baseItem?.type in setOf(BaseItemKind.EPISODE, BaseItemKind.MOVIE)) {
+			context.getString(R.string.lbl_resume_from, DateUtils.formatElapsedTime(resumeTicks / 10_000_000L))
+		} else item?.getSubText(context)
+	}
 	val displayConfig = remember(item, imageType, uniformAspect) { item?.getDisplayConfig(imageType, uniformAspect) }
 	if (item == null || displayConfig == null) return
 

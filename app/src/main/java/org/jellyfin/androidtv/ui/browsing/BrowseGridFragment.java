@@ -105,6 +105,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private Presenter.ViewHolder mGridViewHolder;
     private BaseGridView mGridView;
     private int mSelectedPosition = -1;
+    private boolean initialEpisodeSelectionPending = true;
     private int mGridHeight = -1;
     private int mGridWidth = -1;
     private int mGridItemSpacingHorizontal = 0;
@@ -734,6 +735,12 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                         binding.title.setText(mFolder.getName());
                     }, 500);
                 } else if (mGridView != null) {
+                    if (isEpisodeGrid() && initialEpisodeSelectionPending) {
+                        initialEpisodeSelectionPending = false;
+                        if (mSelectedPosition <= 0) {
+                            mGridView.setSelectedPosition(EpisodeFocusKt.initialEpisodePosition(mAdapter));
+                        }
+                    }
                     mGridView.setFocusable(true);
                     mGridView.requestFocus();
                 }
@@ -954,6 +961,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                                   RowPresenter.ViewHolder rowViewHolder, Row row) {
 
             if (!(item instanceof BaseRowItem)) return;
+            if (isEpisodeGrid() && itemLauncher.getValue().playVideo((BaseRowItem) item, requireContext())) return;
             itemLauncher.getValue().launch((BaseRowItem) item, mAdapter, requireContext());
         }
     }

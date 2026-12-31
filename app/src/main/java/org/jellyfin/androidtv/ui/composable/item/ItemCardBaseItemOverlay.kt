@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
@@ -119,7 +120,16 @@ private fun WatchIndicator(
 	val isPlayed = item.userData?.played == true
 	val unplayedItems = item.userData?.unplayedItemCount?.takeIf { it > 0 }
 
-	if (isPlayed) {
+	if (isPlayed && item.type == BaseItemKind.EPISODE && (item.userData?.playbackPositionTicks ?: 0L) == 0L) {
+		Badge(modifier = modifier.size(30.dp), containerColor = Color(0xFF087443)) {
+			Icon(
+				imageVector = ImageVector.vectorResource(R.drawable.ic_check),
+				contentDescription = null,
+				tint = Color.White,
+				modifier = Modifier.size(22.dp),
+			)
+		}
+	} else if (isPlayed && item.type != BaseItemKind.EPISODE) {
 		Badge(
 			modifier = modifier
 				.size(24.dp),
@@ -163,14 +173,14 @@ private fun ProgressIndicator(
 		else -> null
 	}
 
-	if (playedPercentage != null) {
+	if (playedPercentage != null && playedPercentage > 0f && playedPercentage < 1f) {
 		Box(modifier = modifier.padding(Tokens.Space.spaceXs)) {
 			Seekbar(
 				progress = playedPercentage,
 				enabled = false,
 				modifier = Modifier
 					.fillMaxWidth()
-					.height(4.dp)
+					.height(if (item.type == BaseItemKind.EPISODE) 7.dp else 4.dp)
 			)
 		}
 	}

@@ -571,7 +571,8 @@ fun ItemRowAdapter.retrieveItems(
 				api.itemsApi.getItems(
 					query.copy(
 						startIndex = startIndex,
-						limit = batchSize,
+						// Resume may be beyond the first page of a long series.
+						limit = if (query.sortBy?.contains(ItemSortBy.INDEX_NUMBER) == true) null else batchSize,
 					)
 				).content
 			}

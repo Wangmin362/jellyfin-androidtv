@@ -31,6 +31,14 @@ public class ItemLauncher {
     private final Lazy<PlaybackLauncher> playbackLauncher = KoinJavaComponent.<PlaybackLauncher>inject(PlaybackLauncher.class);
     private final Lazy<PlaybackHelper> playbackHelper = KoinJavaComponent.<PlaybackHelper>inject(PlaybackHelper.class);
 
+    // Only explicit playback surfaces skip details. Keep the normal queue and resume preroll.
+    public boolean playVideo(BaseRowItem row, Context context) {
+        BaseItemDto item = row.getBaseItem();
+        if (item == null || (item.getType() != BaseItemKind.EPISODE && item.getType() != BaseItemKind.MOVIE)) return false;
+        playbackHelper.getValue().retrieveAndPlay(item.getId(), false, context);
+        return true;
+    }
+
     public void launch(final BaseRowItem rowItem, MutableObjectAdapter<Object> adapter, final Context context) {
         switch (rowItem.getBaseRowType()) {
             case BaseItem:
