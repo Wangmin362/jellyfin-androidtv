@@ -305,7 +305,7 @@ private fun CardViewHolderContent(
 	val size = when (item.staticHeight) {
 		true -> DpSize(staticHeight.dp * aspectRatio, staticHeight.dp)
 		false if (aspectRatio > 1f) -> DpSize(130.dp * aspectRatio, 130.dp)
-		else -> DpSize(210.dp * aspectRatio, 210.dp)
+		else -> DpSize(150.dp * aspectRatio, 150.dp)
 	}
 
 	val usePreview = displayConfig.overrideShowInfo ?: showInfo

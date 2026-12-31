@@ -209,7 +209,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         else
             setGridPresenter(new HorizontalGridPresenter());
 
-        setDefaultGridRowCols(mPosterSizeSetting, mImageType);
+        setDefaultGridRowCols(mPosterSizeSetting, gridLayoutType());
         setAutoCardGridValues();
         binding.statusText.setText(null);
         showGrid();
@@ -389,6 +389,12 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         mRowDef = rowDef;
     }
 
+    // Episode cards use 16:9 stills even when the library requests primary (poster) images.
+    private ImageType gridLayoutType() {
+        BaseItemKind type = mFolder.getType();
+        return type == BaseItemKind.SERIES || type == BaseItemKind.SEASON ? ImageType.THUMB : mImageType;
+    }
+
     private double getCardWidthBy(final double cardHeight, ImageType imageType, BaseItemDto folder) {
         switch (imageType) {
             case POSTER:
@@ -485,6 +491,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             Timber.e("Invalid presenter, cant calculate CardGridValues!");
             return;
         }
+        ImageType layoutType = gridLayoutType();
         double cardScaling = Math.max(mCardFocusScale - 1.0, 0.0);
         int cardHeightInt = 100;
         int spacingHorizontalInt = 0;
@@ -524,10 +531,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             if (Math.abs(sumSize - mGridHeight) > 2) {
                 Timber.w("setAutoCardGridValues calculation delta > 2, something is off GridHeight <%s> sumSize <%s>!", mGridHeight, sumSize);
             }
-            int cardWidthInt = (int) getCardWidthBy(cardHeightInt, mImageType, mFolder);
+            int cardWidthInt = (int) getCardWidthBy(cardHeightInt, layoutType, mFolder);
             paddingLeftInt = (int) Math.round((cardWidthInt * cardScaling) / 2.0);
             spacingHorizontalInt = Math.max((int) (Math.round(paddingLeftInt * CARD_SPACING_PCT)), 0); // round spacing
-            if (mImageType == ImageType.BANNER) {
+            if (layoutType == ImageType.BANNER) {
                 spacingHorizontalInt = Math.max((int) (Math.round(paddingLeftInt * CARD_SPACING_HORIZONTAL_BANNER_PCT)), 0); // round spacing
             }
             int cardsCol = (int) Math.round(((double) mGridWidth / (cardWidthInt + spacingHorizontalInt)) + 0.5);
@@ -536,7 +543,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         } else if (numCols > 0) {
             double paddingPct = cardScaling / numCols;
             double spacingPct = ((paddingPct / 2.0) * CARD_SPACING_PCT) * (numCols - 1);
-            if (mImageType == ImageType.BANNER) {
+            if (layoutType == ImageType.BANNER) {
                 spacingPct = ((paddingPct / 2.0) * CARD_SPACING_HORIZONTAL_BANNER_PCT) * (numCols - 1);
             }
 
@@ -545,11 +552,11 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             double cardWidth = usableCardSpace / numCols;
 
             // fix any rounding errors and make pixel perfect
-            cardHeightInt = (int) Math.round(getCardHeightBy(cardWidth, mImageType, mFolder));
-            int cardWidthInt = (int) getCardWidthBy(cardHeightInt, mImageType, mFolder);
+            cardHeightInt = (int) Math.round(getCardHeightBy(cardWidth, layoutType, mFolder));
+            int cardWidthInt = (int) getCardWidthBy(cardHeightInt, layoutType, mFolder);
             double cardPaddingLeftRightAdj = cardWidthInt * cardScaling;
             spacingHorizontalInt = Math.max((int) (Math.round((cardPaddingLeftRightAdj / 2.0) * CARD_SPACING_PCT)), 0); // round spacing
-            if (mImageType == ImageType.BANNER) {
+            if (layoutType == ImageType.BANNER) {
                 spacingHorizontalInt = Math.max((int) (Math.round((cardPaddingLeftRightAdj / 2.0) * CARD_SPACING_HORIZONTAL_BANNER_PCT)), 0); // round spacing
             }
             int paddingLeftRightInt = mGridWidth - ((cardWidthInt * numCols) + (spacingHorizontalInt * (numCols - 1)));
@@ -623,7 +630,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             } else if (mGridDirection.equals(GridDirection.HORIZONTAL) && (mGridPresenter == null || !(mGridPresenter instanceof HorizontalGridPresenter))) {
                 setGridPresenter(new HorizontalGridPresenter());
             }
-            setDefaultGridRowCols(mPosterSizeSetting, mImageType);
+            setDefaultGridRowCols(mPosterSizeSetting, gridLayoutType());
             setAutoCardGridValues();
             createGrid();
             loadGrid();
