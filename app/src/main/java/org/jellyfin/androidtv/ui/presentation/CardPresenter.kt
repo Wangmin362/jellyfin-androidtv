@@ -6,6 +6,7 @@ import android.widget.ImageView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -27,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.leanback.widget.Presenter
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -301,11 +305,13 @@ private fun CardViewHolderContent(
 	val size = when (item.staticHeight) {
 		true -> DpSize(staticHeight.dp * aspectRatio, staticHeight.dp)
 		false if (aspectRatio > 1f) -> DpSize(130.dp * aspectRatio, 130.dp)
-		else -> DpSize(150.dp * aspectRatio, 150.dp)
+		else -> DpSize(210.dp * aspectRatio, 210.dp)
 	}
 
 	val usePreview = displayConfig.overrideShowInfo ?: showInfo
 
+	val highlight = JellyfinTheme.colorScheme.buttonFocused
+	val titleColor = if (focused) highlight else Tokens.Color.colorWhite
 	val card = @Composable {
 		ItemCard(
 			image = {
@@ -341,7 +347,7 @@ private fun CardViewHolderContent(
 				}
 			},
 			overlay = {
-				val showInfo = !usePreview && item.showCardInfoOverlay
+				val showInfo = !usePreview && (item.showCardInfoOverlay || uniformAspect)
 				item.baseItem?.let { baseItem ->
 					ItemCardBaseItemOverlay(
 						item = baseItem,
@@ -355,14 +361,16 @@ private fun CardViewHolderContent(
 								Box(
 									modifier = Modifier
 										.fillMaxWidth()
-										.background(Tokens.Color.colorBluegrey900.copy(alpha = 0.6f), JellyfinTheme.shapes.extraSmall),
+										.background(Tokens.Color.colorBluegrey900.copy(alpha = 0.85f), JellyfinTheme.shapes.extraSmall),
 								) {
 									Text(
 										text = title,
 										maxLines = 1,
 										overflow = TextOverflow.Ellipsis,
 										textAlign = TextAlign.Center,
-										color = Tokens.Color.colorWhite,
+										color = titleColor,
+										fontSize = 16.sp,
+										fontWeight = FontWeight.Bold,
 										modifier = Modifier
 											.then(focusModifier)
 											.padding(Tokens.Space.spaceXs),
@@ -375,6 +383,10 @@ private fun CardViewHolderContent(
 			},
 			modifier = Modifier
 				.size(size)
+				.then(
+					if (focused) Modifier.border(4.dp, highlight, JellyfinTheme.shapes.medium)
+					else Modifier.alpha(0.75f)
+				)
 		)
 	}
 
@@ -390,6 +402,9 @@ private fun CardViewHolderContent(
 				{
 					Text(
 						text = text,
+						color = titleColor,
+						fontSize = 16.sp,
+						fontWeight = FontWeight.Bold,
 						maxLines = 1,
 						overflow = TextOverflow.Ellipsis,
 						textAlign = TextAlign.Center,

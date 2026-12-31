@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.ui.base.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -12,6 +13,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -59,6 +61,7 @@ fun ListControl(
 		modifier = modifier
 			.fillMaxWidth()
 			.background(backgroundColor, LocalShapes.current.large)
+			.then(if (focused) Modifier.border(3.dp, JellyfinTheme.colorScheme.buttonFocused, LocalShapes.current.large) else Modifier)
 			.clip(LocalShapes.current.large)
 			.alpha(if (enabled) 1f else 0.4f),
 	) {
