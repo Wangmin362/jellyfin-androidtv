@@ -58,7 +58,7 @@ public class ItemLauncher {
                         BaseItemDto series = baseItem.getDisplayPreferencesId() == null
                                 ? JavaCompat.copyWithDisplayPreferencesId(baseItem, baseItem.getId().toString())
                                 : baseItem;
-                        navigationRepository.getValue().navigate(Destinations.INSTANCE.libraryBrowser(series));
+                        navigationRepository.getValue().navigate(Destinations.INSTANCE.libraryBrowser(series, null));
                         return;
 
                     case MUSIC_ARTIST:
